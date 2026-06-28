@@ -1,0 +1,43 @@
+# 🎮 PlayStation Spend Tracker
+
+Keep track of every dollar you've spent on PlayStation in one place.
+
+The **PlayStation Spend Tracker** is a simple HTML app that lets you record your spending across different PlayStation categories and instantly calculates your total spending.
+
+## ✨ Features
+
+* 🎮 Track Full Game purchases
+* 📦 Track DLC & Expansions
+* 💳 Record PlayStation Plus subscriptions
+* 🛒 Log In-Game Purchases
+* 💰 Track Wallet Funding
+* 💎 Record Fortnite V-Bucks purchases
+* 👤 Track Online ID / Name Change costs
+* 📊 View your total spending
+* 💾 Save your data locally in your browser
+
+## 🚀 Getting Started
+
+1. Open this GitHub repository.
+2. Open the `index.html` file.
+3. Click **Download raw file** on the right-hand side.
+4. Open your browser's **Downloads** and click the downloaded HTML file.
+5. The tracker will open in your web browser.
+6. Enter your spending in each category.
+7. Click **Save** (top-right corner) to save your data.
+
+## 📌 Tip
+
+After opening the tracker for the first time, bookmark or pin the page in your browser so you don't have to download the HTML file every time.
+
+## 💾 Data Storage
+
+Your spending data is stored locally in your browser. If you clear your browser data or use a different browser or device, your saved data will not be available.
+
+## 🛠️ Built With
+
+* HTML
+* CSS
+* JavaScript
+
+This project is open source. Feel free to use, modify, and improve it.

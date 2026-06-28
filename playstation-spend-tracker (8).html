@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PlayStation spend tracker</title>
+<style>
+  :root{
+    --bg:#0a0e16;--panel:#11182a;--panel-2:#161f36;
+    --border:rgba(255,255,255,0.08);--border-strong:rgba(255,255,255,0.16);
+    --text:#f4f6fb;--text-secondary:#93a1c0;--text-tertiary:#5e6c8c;
+    --info-bg:#142a47;--info-text:#6fb3ff;
+    --tri:#1d9e75;--tri-bg:#102420;
+    --cir:#e0607a;--cir-bg:#2a1620;
+    --cross:#378ADD;--cross-bg:#102035;
+    --sq:#9b8ff0;--sq-bg:#1c1830;
+    --wallet:#f5a623;--wallet-bg:#2a1f0a;
+    --psplus:#006FCD;--psplus-bg:#001f3f;
+    --vbucks:#4fc3f7;--vbucks-bg:#0a1f2e;
+    --idchange:#c084fc;--idchange-bg:#1a0a2e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:680px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+  .app-title{font-size:13px;font-weight:500;color:var(--text-secondary);letter-spacing:.04em;text-transform:uppercase;margin:0 0 1rem;display:flex;align-items:center;gap:8px;}
+  .app-title .g{display:flex;gap:4px;}
+  .app-title .g span{width:20px;height:20px;border-radius:50%;border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:center;font-size:12px;}
+  /* ── hero card ── */
+  .hero{
+    border-radius:20px;padding:0;margin-bottom:1.25rem;
+    overflow:hidden;position:relative;cursor:pointer;
+    user-select:none;-webkit-user-select:none;
+  }
+  .hero-inner{
+    padding:1.5rem 1.5rem 1.25rem;
+    background:linear-gradient(145deg,var(--hero-from,#11182a) 0%,var(--hero-to,#161f36) 100%);
+    border:0.5px solid var(--hero-border,rgba(255,255,255,0.08));
+    border-radius:20px;
+    transition:background .35s ease,border-color .35s ease;
+  }
+  .hero-tap-hint{
+    font-size:11px;color:rgba(255,255,255,0.35);
+    text-align:right;margin:0 0 10px;letter-spacing:.02em;
+  }
+  .hero-label{
+    font-size:12px;color:rgba(255,255,255,0.5);
+    margin:0 0 4px;letter-spacing:.06em;text-transform:uppercase;
+    transition:color .3s;
+  }
+  .hero-amount{
+    font-size:52px;font-weight:700;margin:0;
+    font-variant-numeric:tabular-nums;letter-spacing:-0.03em;
+    line-height:1.05;
+    color:#fff;
+    transition:color .3s;
+  }
+  .hero-sub{
+    display:flex;align-items:center;gap:8px;margin-top:10px;
+    font-size:13px;color:rgba(255,255,255,0.5);
+  }
+  .hero-sub .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--hero-accent,#1d9e75);
+    flex-shrink:0;transition:background .3s;
+  }
+  .hero-sub .count{transition:color .3s;}
+  .hero-tabs{
+    display:flex;gap:0;margin-top:1rem;
+    border-top:0.5px solid rgba(255,255,255,0.08);
+  }
+  .hero-tab{
+    flex:1;padding:10px 4px;text-align:center;
+    font-size:10px;color:rgba(255,255,255,0.35);
+    cursor:pointer;border:none;background:none;
+    font-family:inherit;letter-spacing:.03em;
+    transition:color .2s,background .2s;
+    border-radius:0;
+  }
+  .hero-tab:first-child{border-radius:0 0 0 20px;}
+  .hero-tab:last-child{border-radius:0 0 20px 0;}
+  .hero-tab .tab-glyph{display:block;font-size:14px;margin-bottom:2px;}
+  .hero-tab.active{color:#fff;background:rgba(255,255,255,0.06);}
+  .bar{display:flex;gap:2px;margin-top:1rem;height:5px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,0.06);}
+  .bar .seg{height:100%;transition:width .4s ease;}
+  .legend{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:10px;font-size:11px;color:var(--text-secondary);}
+  .cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1.25rem;}
+  .catbtn{border-radius:10px;border:0.5px solid var(--border);background:var(--panel);padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;color:var(--text);font-family:inherit;font-size:13px;transition:border-color .15s,background .15s;}
+  .catbtn:hover{border-color:var(--border-strong);background:var(--panel-2);}
+  .catbtn .g{font-size:18px;width:22px;text-align:center;flex-shrink:0;}
+  form#add-form{display:none;background:var(--panel);border:0.5px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1.25rem;}
+  .form-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .form-head .g{font-size:18px;width:22px;text-align:center;}
+  .form-head .lbl{font-size:13px;color:var(--text-secondary);}
+  input[type=text],input[type=number],input[type=date],select{width:100%;background:var(--bg);border:0.5px solid var(--border-strong);border-radius:8px;color:var(--text);padding:9px 10px;font-size:14px;font-family:inherit;margin-bottom:8px;}
+  input::placeholder{color:var(--text-tertiary);}
+  input:focus,select:focus{outline:none;border-color:var(--info-text);box-shadow:0 0 0 2px rgba(111,179,255,0.2);}
+  .row-2{display:flex;gap:8px;}
+  .row-2>*{flex:1;min-width:0;}
+  .form-actions{display:flex;gap:8px;margin-top:4px;}
+  button{font-family:inherit;font-size:14px;border-radius:8px;padding:10px 14px;cursor:pointer;border:0.5px solid var(--border-strong);background:transparent;color:var(--text);}
+  button:hover{background:var(--panel-2);}
+  button:active{transform:scale(0.98);}
+  .btn-primary{flex:1;background:var(--info-bg);color:var(--info-text);border:none;font-weight:600;}
+  .btn-primary:hover{filter:brightness(1.15);}
+  /* ── filter chips ── */
+  .filter-bar{margin-bottom:.75rem;}
+  .filter-row-1{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;}
+  .filter-row-2{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;
+    font-family:inherit;cursor:pointer;
+    border:1.5px solid transparent;
+    background:var(--panel-2);color:var(--text-secondary);
+    transition:all .18s ease;
+    user-select:none;-webkit-user-select:none;
+  }
+  .chip:active{transform:scale(0.93);}
+  .chip.active{
+    color:#fff;
+    animation:chipPop .2s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes chipPop{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+  .chip .chip-g{font-size:13px;}
+  .chip-all{border-color:rgba(255,255,255,0.2);}
+  .chip-all.active{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.4);color:#fff;}
+  .chip-game.active   {background:var(--tri-bg);  border-color:var(--tri);   color:var(--tri);}
+  .chip-dlc.active    {background:var(--cir-bg);  border-color:var(--cir);   color:var(--cir);}
+  .chip-ingame.active {background:var(--cross-bg);border-color:var(--cross); color:var(--cross);}
+  .chip-sub.active    {background:var(--psplus-bg);border-color:var(--psplus);color:#4da3ff;}
+  .chip-wallet.active {background:var(--wallet-bg);border-color:var(--wallet);color:var(--wallet);}
+  .chip-vbucks.active {background:var(--vbucks-bg);border-color:var(--vbucks);color:var(--vbucks);}
+  .chip-id.active     {background:var(--idchange-bg);border-color:var(--idchange);color:var(--idchange);}
+  .search-sort-row{display:flex;gap:6px;}
+  .search-sort-row input{flex:1;margin-bottom:0;}
+  .sort-btn{
+    white-space:nowrap;font-size:12px;padding:8px 12px;
+    border:1.5px solid var(--border-strong);border-radius:8px;
+    background:var(--panel-2);color:var(--text-secondary);
+    cursor:pointer;font-family:inherit;
+    transition:all .18s ease;flex-shrink:0;
+  }
+  .sort-btn.price-active{
+    background:var(--info-bg);border-color:var(--info-text);color:var(--info-text);
+  }
+  .toolbar-btns{display:flex;gap:6px;}
+  .toolbar-btns button{font-size:12px;padding:8px 12px;white-space:nowrap;flex:1;}
+  .list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .list-head .title{font-size:13px;color:var(--text-secondary);}
+  .empty-state{display:none;text-align:center;padding:2.5rem 1rem;color:var(--text-tertiary);}
+  .empty-state .glyphs{font-size:24px;margin:0 0 8px;letter-spacing:4px;}
+  .empty-state p{font-size:13px;margin:0;}
+  .tx-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:0.5px solid var(--border);}
+  .tx-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .tx-body{flex:1;min-width:0;}
+  .tx-name{font-size:14px;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-meta{font-size:12px;color:var(--text-secondary);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-amount{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0;}
+  .tx-del{border:none;background:none;color:var(--text-tertiary);width:26px;height:26px;padding:0;cursor:pointer;font-size:15px;line-height:1;flex-shrink:0;border-radius:6px;}
+  .tx-del:hover{color:var(--cir);background:var(--cir-bg);}
+  .tx-edit{border:none;background:none;color:var(--text-tertiary);width:26px;height:26px;padding:0;cursor:pointer;font-size:14px;line-height:1;flex-shrink:0;border-radius:6px;}
+  .tx-edit:hover{color:var(--info-text);background:var(--info-bg);}
+  /* edit modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:200;align-items:flex-end;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal-sheet{background:var(--panel);border:0.5px solid var(--border-strong);border-radius:20px 20px 0 0;padding:1.25rem 1rem 2.5rem;width:100%;max-width:680px;animation:slideUp .22s ease;}
+  @keyframes slideUp{from{transform:translateY(60px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-handle{width:36px;height:4px;background:var(--border-strong);border-radius:2px;margin:0 auto 1rem;}
+  .modal-title{font-size:15px;font-weight:700;margin:0 0 14px;color:var(--text);}
+  .modal-cat-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}
+  .modal-cat-btn{border:0.5px solid var(--border-strong);background:var(--panel-2);border-radius:8px;padding:9px 8px;font-family:inherit;font-size:12px;color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;gap:6px;}
+  .modal-cat-btn.active{background:var(--info-bg);border-color:var(--info-text);color:var(--text);}
+  .modal-cat-btn .g{font-size:15px;}
+  .modal-actions{display:flex;gap:8px;margin-top:6px;}
+  .psplus-picker{display:none;background:var(--psplus-bg);border:0.5px solid var(--psplus);border-radius:10px;padding:10px;margin-bottom:8px;}
+  .psplus-picker p{font-size:12px;color:var(--text-secondary);margin:0 0 8px;}
+  .psplus-picker .dur-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .dur-btn{border:0.5px solid var(--border-strong);background:var(--panel-2);border-radius:7px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--text-secondary);cursor:pointer;}
+  .dur-btn.active{background:var(--psplus);color:#fff;border-color:var(--psplus);}
+  .wallet-quick{background:var(--wallet-bg);border:0.5px solid var(--wallet);border-radius:10px;padding:10px;margin-bottom:1.25rem;}
+  .wallet-quick p{font-size:12px;color:var(--wallet);margin:0 0 8px;font-weight:600;}
+  .wallet-quick .amt-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .amt-btn{border:0.5px solid var(--wallet);background:transparent;border-radius:7px;padding:7px 12px;font-size:13px;font-family:inherit;color:var(--wallet);cursor:pointer;font-weight:600;}
+  .amt-btn:hover{background:var(--wallet);color:#fff;}
+  .wallet-custom{display:flex;gap:6px;}
+  .wallet-custom input{margin-bottom:0;flex:1;}
+  .wallet-custom button{white-space:nowrap;background:var(--wallet);color:#fff;border:none;font-weight:600;}
+  .wallet-custom button:hover{filter:brightness(1.15);}
+  .vbucks-quick{background:var(--vbucks-bg);border:0.5px solid var(--vbucks);border-radius:10px;padding:10px;margin-bottom:1.25rem;}
+  .vbucks-quick p{font-size:12px;color:var(--vbucks);margin:0 0 8px;font-weight:600;}
+  .vbucks-quick .vb-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .vb-btn{border:0.5px solid var(--vbucks);background:transparent;border-radius:7px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--vbucks);cursor:pointer;font-weight:600;line-height:1.3;text-align:center;}
+  .vb-btn:hover{background:var(--vbucks);color:#0a1f2e;}
+  .vb-btn span{display:block;font-size:10px;opacity:0.75;font-weight:400;}
+  .vbucks-custom{display:flex;gap:6px;}
+  .vbucks-custom input{margin-bottom:0;flex:1;}
+  .vbucks-custom button{white-space:nowrap;background:var(--vbucks);color:#0a1f2e;border:none;font-weight:700;}
+  .vbucks-custom button:hover{filter:brightness(1.1);}
+  .idchange-quick{background:var(--idchange-bg);border:0.5px solid var(--idchange);border-radius:10px;padding:10px;margin-bottom:1.25rem;}
+  .idchange-quick p{font-size:12px;color:var(--idchange);margin:0 0 8px;font-weight:600;}
+  .idchange-quick .id-info{font-size:12px;color:var(--text-secondary);margin:0 0 10px;line-height:1.5;}
+  .idchange-quick .id-info strong{color:var(--text);}
+  .idchange-row{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;}
+  .idchange-row input{margin-bottom:0;flex:1;min-width:120px;}
+  .idchange-row .id-log-btn{background:var(--idchange);color:#fff;border:none;font-weight:700;white-space:nowrap;cursor:pointer;}
+  .idchange-row .id-log-btn:hover{filter:brightness(1.15);}
+  .id-price-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+  .id-price-btn{border:0.5px solid var(--idchange);background:transparent;border-radius:7px;padding:7px 12px;font-size:12px;font-family:inherit;color:var(--idchange);cursor:pointer;font-weight:600;}
+  .id-price-btn.active{background:var(--idchange);color:#fff;}
+  .id-price-btn:hover{background:var(--idchange);color:#fff;}
+  .btn-danger{background:var(--cir-bg);color:var(--cir);border-color:var(--cir);font-weight:600;}
+  .btn-danger:hover{filter:brightness(1.2);}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1e2d47;color:#aac8f0;font-size:13px;padding:10px 18px;border-radius:20px;border:0.5px solid #2e4668;transition:transform .3s ease,opacity .3s ease;opacity:0;pointer-events:none;z-index:999;white-space:nowrap;}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+  .acct-badge{display:inline-block;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:middle;background:var(--sq-bg);color:var(--sq);font-weight:500;}
+  .footer-note{text-align:center;font-size:11px;color:var(--text-tertiary);margin-top:2rem;}
+
+  /* floating save bar */
+  .save-bar{
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(10,14,22,0.92);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-top:0.5px solid var(--border-strong);
+    padding:12px 16px 20px;
+    display:flex;align-items:center;gap:10px;
+    z-index:100;
+  }
+  .save-btn{
+    flex:1;
+    background:var(--tri);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:14px;
+    font-size:16px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+    letter-spacing:0.02em;
+    transition:filter .15s, transform .1s;
+  }
+  .save-btn:hover{ filter:brightness(1.15); }
+  .save-btn:active{ transform:scale(0.97); }
+  .undo-redo{display:flex;gap:6px;}
+  .ur-btn{
+    width:38px;height:38px;border-radius:10px;
+    border:0.5px solid var(--border-strong);
+    background:var(--panel-2);color:var(--text);
+    font-size:16px;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s,opacity .15s;
+  }
+  .ur-btn:disabled{opacity:0.28;cursor:not-allowed;}
+  .ur-btn:not(:disabled):hover{background:var(--info-bg);color:var(--info-text);}
+  .save-status{
+    font-size:11px;
+    color:var(--text-tertiary);
+    text-align:center;
+    line-height:1.4;
+    min-width:70px;
+  }
+  .save-status span{ display:block; }
+  .save-status .dot{
+    display:inline-block;width:6px;height:6px;
+    border-radius:50%;background:var(--tri);
+    margin-right:4px;vertical-align:middle;
+  }
+  body{ padding-bottom:80px; }
+  @media(max-width:420px){.hero-amount{font-size:28px;}.toolbar{flex-direction:column;}}
+
+  /* ── number count-up ── */
+  .hero-amount{transition:none;}
+  .hero-amount.flip{animation:numFlip .28s cubic-bezier(.4,0,.2,1);}
+  @keyframes numFlip{
+    0%  {transform:translateY(0);   opacity:1;}
+    40% {transform:translateY(-18px);opacity:0;}
+    41% {transform:translateY(18px); opacity:0;}
+    100%{transform:translateY(0);   opacity:1;}
+  }
+
+  /* ── hero card tab switch pulse ── */
+  .hero-inner{transition:background .4s ease,border-color .4s ease;}
+  .hero-inner.pulse{animation:heroPulse .35s ease;}
+  @keyframes heroPulse{
+    0%  {transform:scale(1);}
+    50% {transform:scale(1.018);}
+    100%{transform:scale(1);}
+  }
+
+  /* ── tab active indicator underline ── */
+  .hero-tab{position:relative;overflow:hidden;}
+  .hero-tab::after{
+    content:'';position:absolute;bottom:0;left:50%;right:50%;
+    height:2px;background:currentColor;border-radius:2px 2px 0 0;
+    transition:left .25s ease,right .25s ease,opacity .25s;
+    opacity:0;
+  }
+  .hero-tab.active::after{left:20%;right:20%;opacity:1;}
+
+  /* ── category buttons press ripple ── */
+  .catbtn{position:relative;overflow:hidden;}
+  .catbtn .ripple{
+    position:absolute;border-radius:50%;
+    background:rgba(255,255,255,0.18);
+    transform:scale(0);
+    animation:rippleAnim .5s linear;
+    pointer-events:none;
+  }
+  @keyframes rippleAnim{to{transform:scale(4);opacity:0;}}
+
+  /* ── transaction rows slide in ── */
+  .tx-row{
+    animation:rowIn .22s ease both;
+    transform-origin:top center;
+  }
+  @keyframes rowIn{
+    from{opacity:0;transform:translateY(-8px);}
+    to  {opacity:1;transform:translateY(0);}
+  }
+
+  /* ── quick panels slide down ── */
+  .wallet-quick,.vbucks-quick,.idchange-quick,form#add-form{
+    animation:none;
+  }
+  .wallet-quick.open,.vbucks-quick.open,.idchange-quick.open,form#add-form.open{
+    animation:panelDown .25s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes panelDown{
+    from{opacity:0;transform:translateY(-12px);}
+    to  {opacity:1;transform:translateY(0);}
+  }
+
+  /* ── toast bounce ── */
+  #toast{transition:none;}
+  #toast.show{animation:toastBounce .4s cubic-bezier(.4,0,.2,1) forwards;}
+  @keyframes toastBounce{
+    0%  {transform:translateX(-50%) translateY(80px);opacity:0;}
+    60% {transform:translateX(-50%) translateY(-8px);opacity:1;}
+    80% {transform:translateX(-50%) translateY(3px);}
+    100%{transform:translateX(-50%) translateY(0);opacity:1;}
+  }
+
+  /* ── save button pulse ── */
+  .save-btn:active{animation:savePop .2s ease;}
+  @keyframes savePop{
+    0%  {transform:scale(1);}
+    50% {transform:scale(0.94);}
+    100%{transform:scale(1);}
+  }
+
+  /* ── quick-log amount buttons pop ── */
+  .amt-btn:active,.vb-btn:active,.id-price-btn:active,.dur-btn:active{
+    animation:btnPop .15s ease;
+  }
+  @keyframes btnPop{
+    0%  {transform:scale(1);}
+    50% {transform:scale(0.88);}
+    100%{transform:scale(1);}
+  }
+
+  /* ── edit icon wiggle on hover ── */
+  .tx-edit:hover{animation:wiggle .35s ease;}
+  @keyframes wiggle{
+    0%,100%{transform:rotate(0);}
+    25%{transform:rotate(-12deg);}
+    75%{transform:rotate(10deg);}
+  }
+
+  /* ── delete icon shake on hover ── */
+  .tx-del:hover{animation:shake .3s ease;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-3px);}
+    75%{transform:translateX(3px);}
+  }
+
+  /* ── add form fields focus glow ── */
+  input[type=text]:focus,input[type=number]:focus,input[type=date]:focus{
+    animation:inputGlow .3s ease forwards;
+  }
+  @keyframes inputGlow{
+    from{box-shadow:0 0 0 0 rgba(111,179,255,0);}
+    to  {box-shadow:0 0 0 3px rgba(111,179,255,0.22);}
+  }
+
+  /* ── hero tab glyph bounce on click ── */
+  .hero-tab.active .tab-glyph{
+    display:inline-block;
+    animation:glyphBounce .35s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes glyphBounce{
+    0%  {transform:scale(1);}
+    45% {transform:scale(1.45);}
+    70% {transform:scale(0.9);}
+    100%{transform:scale(1);}
+  }
+
+  /* ── hero accent dot pulse ── */
+  .hero-sub .dot{animation:dotPulse 2.4s ease-in-out infinite;}
+  @keyframes dotPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0.0);}
+    50%{box-shadow:0 0 0 4px rgba(255,255,255,0.12);}
+  }
+
+  /* ── page load fade in ── */
+  .wrap{animation:pageIn .45s ease both;}
+  @keyframes pageIn{
+    from{opacity:0;transform:translateY(14px);}
+    to  {opacity:1;transform:translateY(0);}
+  }
+
+  /* ── modal slide up already exists but improve ── */
+  .modal-sheet{animation:slideUp .28s cubic-bezier(.4,0,.2,1);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="app-title">
+    <span class="g">
+      <span style="color:var(--tri)">&#9651;</span>
+      <span style="color:var(--cir)">&#9675;</span>
+      <span style="color:var(--cross)">&#10005;</span>
+      <span style="color:var(--sq)">&#9633;</span>
+    </span>
+    PlayStation spend tracker
+  </p>
+
+  <div class="hero" id="hero-card">
+    <div class="hero-inner" id="hero-inner">
+      <p class="hero-tap-hint">tap to switch ›</p>
+      <p class="hero-label" id="hero-label">total spent</p>
+      <p class="hero-amount" id="total-amount">$0.00</p>
+      <div class="hero-sub">
+        <span class="dot" id="hero-dot"></span>
+        <span class="count" id="total-count">0 purchases</span>
+      </div>
+      <div class="bar" id="cat-bars"></div>
+      <div class="legend" id="cat-legend"></div>
+    </div>
+    <div class="hero-tabs" id="hero-tabs">
+      <button class="hero-tab active" data-view="all"><span class="tab-glyph">◈</span>ALL</button>
+      <button class="hero-tab" data-view="game"><span class="tab-glyph">△</span>GAME</button>
+      <button class="hero-tab" data-view="dlc"><span class="tab-glyph">○</span>DLC</button>
+      <button class="hero-tab" data-view="ingame"><span class="tab-glyph">✕</span>IN-GAME</button>
+      <button class="hero-tab" data-view="subscription"><span class="tab-glyph">■</span>PS+</button>
+      <button class="hero-tab" data-view="wallet"><span class="tab-glyph">💰</span>WALLET</button>
+      <button class="hero-tab" data-view="vbucks"><span class="tab-glyph">◆</span>V-BUCKS</button>
+      <button class="hero-tab" data-view="idchange"><span class="tab-glyph">👤</span>ID</button>
+    </div>
+  </div>
+
+  <div class="cat-grid">
+    <button type="button" class="catbtn" data-cat="game"><span class="g" style="color:var(--tri)">&#9651;</span><span>full game</span></button>
+    <button type="button" class="catbtn" data-cat="dlc"><span class="g" style="color:var(--cir)">&#9675;</span><span>DLC / expansion</span></button>
+    <button type="button" class="catbtn" data-cat="ingame"><span class="g" style="color:var(--cross)">&#10005;</span><span>in-game purchase</span></button>
+    <button type="button" class="catbtn" data-cat="subscription"><span class="g" style="color:var(--psplus)">&#9632;</span><span>PS Plus</span></button>
+    <button type="button" class="catbtn" data-cat="wallet" style="grid-column:1/-1"><span class="g" style="color:var(--wallet)">&#128176;</span><span>wallet funding</span></button>
+    <button type="button" class="catbtn" data-cat="vbucks" style="grid-column:1/-1"><span class="g" style="color:var(--vbucks)">&#9670;</span><span>Fortnite V-Bucks</span></button>
+    <button type="button" class="catbtn" data-cat="idchange" style="grid-column:1/-1"><span class="g" style="color:var(--idchange)">&#128100;</span><span>Online ID / Name Change</span></button>
+  </div>
+
+  <!-- Quick wallet top-up panel -->
+  <div class="wallet-quick" id="wallet-quick" style="display:none;">
+    <p>&#128176; Quick wallet top-up</p>
+    <div class="amt-row">
+      <button type="button" class="amt-btn" data-amt="10">$10</button>
+      <button type="button" class="amt-btn" data-amt="20">$20</button>
+      <button type="button" class="amt-btn" data-amt="30">$30</button>
+      <button type="button" class="amt-btn" data-amt="50">$50</button>
+      <button type="button" class="amt-btn" data-amt="100">$100</button>
+    </div>
+    <div class="wallet-custom">
+      <input type="number" id="wallet-custom-amt" placeholder="Custom amount (AUD)" step="0.01" min="0" />
+      <input type="date" id="wallet-custom-date" style="max-width:140px;" />
+      <button type="button" id="wallet-log-btn">+ Log</button>
+    </div>
+  </div>
+
+  <!-- V-Bucks quick panel -->
+  <div class="vbucks-quick" id="vbucks-quick" style="display:none;">
+    <p>&#9670; Fortnite V-Bucks</p>
+    <div class="vb-row">
+      <button type="button" class="vb-btn" data-vb="1000" data-vbaud="13.95">1,000<span>~$13.95</span></button>
+      <button type="button" class="vb-btn" data-vb="2800" data-vbaud="31.95">2,800<span>~$31.95</span></button>
+      <button type="button" class="vb-btn" data-vb="5000" data-vbaud="49.95">5,000<span>~$49.95</span></button>
+      <button type="button" class="vb-btn" data-vb="13500" data-vbaud="99.95">13,500<span>~$99.95</span></button>
+    </div>
+    <div class="vbucks-custom">
+      <input type="number" id="vb-custom-vbucks" placeholder="V-Bucks amount (e.g. 1000)" min="0" step="100" />
+      <input type="number" id="vb-custom-aud" placeholder="AUD paid" step="0.01" min="0" style="max-width:110px;" />
+      <input type="date" id="vb-custom-date" style="max-width:130px;" />
+    </div>
+    <div style="margin-top:6px;">
+      <button type="button" id="vb-log-btn" style="width:100%;background:var(--vbucks);color:#0a1f2e;border:none;font-weight:700;padding:10px;border-radius:8px;font-size:14px;font-family:inherit;cursor:pointer;">+ Log V-Bucks</button>
+    </div>
+  </div>
+
+  <!-- Online ID Change quick panel -->
+  <div class="idchange-quick" id="idchange-quick" style="display:none;">
+    <p>&#128100; Online ID / Name Change</p>
+    <p class="id-info">
+      <strong>First change is free.</strong> After that it costs <strong>$13.45 AUD</strong> normally,
+      or <strong>$6.72 AUD</strong> with PS Plus.
+    </p>
+    <div class="id-price-row">
+      <button type="button" class="id-price-btn active" data-idprice="0" id="id-free">Free (first time)</button>
+      <button type="button" class="id-price-btn" data-idprice="6.72" id="id-psplus">$6.72 (PS Plus)</button>
+      <button type="button" class="id-price-btn" data-idprice="13.45" id="id-full">$13.45 (full price)</button>
+    </div>
+    <div class="idchange-row">
+      <input type="text" id="id-new-name" placeholder="New Online ID (optional)" />
+      <input type="date" id="id-date" />
+      <button type="button" class="id-log-btn" id="id-log-btn">+ Log change</button>
+    </div>
+  </div>
+
+  <form id="add-form">
+    <div class="form-head">
+      <span class="g" id="form-glyph"></span>
+      <span class="lbl" id="form-label"></span>
+    </div>
+    <div class="psplus-picker" id="psplus-picker">
+      <p>PS Plus duration</p>
+      <div class="dur-row">
+        <button type="button" class="dur-btn active" data-dur="1 Month">1 Month</button>
+        <button type="button" class="dur-btn" data-dur="3 Month">3 Month</button>
+        <button type="button" class="dur-btn" data-dur="12 Month">12 Month</button>
+        <button type="button" class="dur-btn" data-dur="7 Day">7 Day</button>
+        <button type="button" class="dur-btn" data-dur="5 Day">5 Day</button>
+      </div>
+    </div>
+    <input type="text" id="f-name" placeholder="What did you buy? e.g. Helldivers 2" required />
+    <div class="row-2">
+      <input type="number" id="f-amount" placeholder="Amount (AUD)" step="0.01" min="0" required />
+      <input type="date" id="f-date" />
+    </div>
+    <input type="text" id="f-notes" placeholder="Notes — account, platform, store, etc. (optional)" />
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">log purchase</button>
+      <button type="button" id="cancel-add">cancel</button>
+    </div>
+  </form>
+
+  <div class="filter-bar">
+    <!-- Category chips — tap one to filter, tap again to deselect, tap ALL to reset -->
+    <div class="filter-row-1">
+      <button type="button" class="chip chip-all active"  data-chip="all">All</button>
+      <button type="button" class="chip chip-game"   data-chip="game"><span class="chip-g" style="color:var(--tri)">△</span>Games</button>
+      <button type="button" class="chip chip-dlc"    data-chip="dlc"><span class="chip-g" style="color:var(--cir)">○</span>DLC</button>
+      <button type="button" class="chip chip-ingame" data-chip="ingame"><span class="chip-g" style="color:var(--cross)">✕</span>In-game</button>
+      <button type="button" class="chip chip-sub"    data-chip="subscription"><span class="chip-g" style="color:var(--psplus)">■</span>PS Plus</button>
+      <button type="button" class="chip chip-wallet" data-chip="wallet"><span class="chip-g">💰</span>Wallet</button>
+      <button type="button" class="chip chip-vbucks" data-chip="vbucks"><span class="chip-g" style="color:var(--vbucks)">◆</span>V-Bucks</button>
+      <button type="button" class="chip chip-id"     data-chip="idchange"><span class="chip-g" style="color:var(--idchange)">👤</span>ID</button>
+    </div>
+    <div class="filter-row-2">
+      <div class="search-sort-row" style="flex:1;">
+        <input type="text" id="search-box" placeholder="Search purchases…" />
+        <button type="button" class="sort-btn" id="sort-btn">💲 Price ↓</button>
+      </div>
+    </div>
+    <div class="toolbar-btns" style="margin-top:6px;">
+      <button type="button" id="export-csv">export CSV</button>
+      <button type="button" id="clear-all">clear all</button>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <span class="title" id="list-label">transaction history</span>
+  </div>
+
+  <div class="empty-state" id="empty-state">
+    <p class="glyphs">&#9651;&#9675;&#10005;&#9633;</p>
+    <p>No purchases logged yet.</p>
+  </div>
+
+  <div id="tx-list"></div>
+  <p class="footer-note">&#128190; Auto-saves to this browser · both accounts combined</p>
+</div>
+
+<!-- edit modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <p class="modal-title">edit purchase</p>
+    <div class="modal-cat-row" id="edit-cat-row"></div>
+    <input type="text" id="e-name" placeholder="Name" />
+    <div class="row-2">
+      <input type="number" id="e-amount" placeholder="Amount (AUD)" step="0.01" min="0" />
+      <input type="date" id="e-date" />
+    </div>
+    <input type="text" id="e-notes" placeholder="Notes (optional)" />
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="edit-save">save changes</button>
+      <button type="button" id="edit-cancel">cancel</button>
+      <button type="button" class="btn-danger" id="edit-delete">delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="save-bar">
+  <div class="undo-redo">
+    <button type="button" class="ur-btn" id="undo-btn" title="Undo" disabled>&#8592;</button>
+    <button type="button" class="ur-btn" id="redo-btn" title="Redo" disabled>&#8594;</button>
+  </div>
+  <div class="save-status" id="save-status" style="flex:1;text-align:center;">
+    <span><span class="dot"></span>saved</span>
+    <span id="save-time"></span>
+  </div>
+  <button type="button" class="save-btn" id="save-btn" style="flex:none;padding:14px 20px;">&#128190; Save</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'ps_spend_tracker_v3';
+  var CATS = {
+    game:         {label:'full game',        glyph:'\u25B3',color:'var(--tri)',    bg:'var(--tri-bg)'},
+    dlc:          {label:'DLC / expansion',  glyph:'\u25CB',color:'var(--cir)',   bg:'var(--cir-bg)'},
+    ingame:       {label:'in-game purchase', glyph:'\u2715',color:'var(--cross)', bg:'var(--cross-bg)'},
+    subscription: {label:'PS Plus',          glyph:'\u25A0',color:'var(--psplus)',bg:'var(--psplus-bg)'},
+    wallet:       {label:'wallet funding',   glyph:'\uD83D\uDCB0',color:'var(--wallet)', bg:'var(--wallet-bg)'},
+    vbucks:       {label:'Fortnite V-Bucks',  glyph:'\u25C6',       color:'var(--vbucks)',   bg:'var(--vbucks-bg)'},
+    idchange:     {label:'Online ID Change',   glyph:'\uD83D\uDC64', color:'var(--idchange)', bg:'var(--idchange-bg)'}
+  };
+  var COLORS = {game:'#1d9e75',dlc:'#e0607a',ingame:'#378ADD',subscription:'#006FCD',wallet:'#f5a623',vbucks:'#4fc3f7',idchange:'#c084fc'};
+  var HERO_THEMES = {
+    all:          {from:'#0d1525',to:'#162240',border:'rgba(255,255,255,0.10)',accent:'#6fb3ff'},
+    game:         {from:'#0a1f18',to:'#0f2d22',border:'rgba(29,158,117,0.35)',accent:'#1d9e75'},
+    dlc:          {from:'#1f0a10',to:'#2d0f18',border:'rgba(224,96,122,0.35)',accent:'#e0607a'},
+    ingame:       {from:'#0a1520',to:'#0f2035',border:'rgba(55,138,221,0.35)',accent:'#378ADD'},
+    subscription: {from:'#001428',to:'#00203f',border:'rgba(0,111,205,0.4)',accent:'#4da3ff'},
+    wallet:       {from:'#1f1400',to:'#2d1e00',border:'rgba(245,166,35,0.35)',accent:'#f5a623'},
+    vbucks:       {from:'#041520',to:'#071e2e',border:'rgba(79,195,247,0.35)',accent:'#4fc3f7'},
+    idchange:     {from:'#100a1f',to:'#180f2d',border:'rgba(192,132,252,0.35)',accent:'#c084fc'}
+  };
+
+  var PRELOADED = [{"id": "tx_1782606358448_497943", "category": "ingame", "name": "Fortnite: Save the World - Standard Founder's Pack", "amount": 60.0, "date": "2018-02-08", "notes": "", "created": 3000000000000}, {"id": "tx_1782606358458_364080", "category": "game", "name": "Need for Speed™ Payback", "amount": 70.0, "date": "2018-02-09", "notes": "", "created": 3000000001000}, {"id": "tx_1782606358425_834848", "category": "wallet", "name": "Wallet funding", "amount": 10.0, "date": "2018-02-09", "notes": "", "created": 3000000002000}, {"id": "tx_1782606358492_748562", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2018-02-09", "notes": "", "created": 3000000003000}, {"id": "tx_1782606358755_278007", "category": "wallet", "name": "Wallet funding", "amount": 15.0, "date": "2018-04-12", "notes": "", "created": 3000000004000}, {"id": "tx_1782606358255_419572", "category": "wallet", "name": "Wallet funding", "amount": 10.0, "date": "2018-08-26", "notes": "", "created": 3000000005000}, {"id": "tx_1782606358223_812440", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2018-08-26", "notes": "", "created": 3000000006000}, {"id": "tx_1782606358306_562042", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2018-10-10", "notes": "", "created": 3000000007000}, {"id": "tx_1782606358136_676478", "category": "game", "name": "Call of Duty®: Black Ops 4", "amount": 100.0, "date": "2018-10-27", "notes": "", "created": 3000000008000}, {"id": "tx_1782606357902_357046", "category": "ingame", "name": "Fortnite - 1,000 V-Bucks", "amount": 15.0, "date": "2018-12-07", "notes": "", "created": 3000000009000}, {"id": "tx_1782606358191_419081", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2018-12-07", "notes": "", "created": 3000000010000}, {"id": "tx_1782606357934_232369", "category": "wallet", "name": "Wallet funding", "amount": 30.0, "date": "2018-12-08", "notes": "", "created": 3000000011000}, {"id": "tx_1782606358773_844603", "category": "ingame", "name": "Fortnite Battle Royale: PlayStation®Plus Celebration Pack", "amount": 0.0, "date": "2018-12-19", "notes": "", "created": 3000000012000}, {"id": "tx_1782606358281_907881", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2019-01-08", "notes": "", "created": 3000000013000}, {"id": "tx_1782606357931_447485", "category": "game", "name": "Far Cry 4", "amount": 14.0, "date": "2019-01-21", "notes": "", "created": 3000000014000}, {"id": "tx_1782606358187_660653", "category": "wallet", "name": "Wallet funding", "amount": 15.0, "date": "2019-02-01", "notes": "", "created": 3000000015000}, {"id": "tx_1782606357833_173402", "category": "wallet", "name": "Wallet funding", "amount": 30.0, "date": "2019-02-19", "notes": "", "created": 3000000016000}, {"id": "tx_1782606358739_406090", "category": "wallet", "name": "Wallet funding", "amount": 50.0, "date": "2019-05-01", "notes": "", "created": 3000000017000}, {"id": "tx_1782606358400_296067", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 70.0, "date": "2019-05-04", "notes": "", "created": 3000000018000}, {"id": "tx_1782606358609_345622", "category": "wallet", "name": "Wallet funding", "amount": 10.0, "date": "2019-05-04", "notes": "", "created": 3000000019000}, {"id": "tx_1782606357909_517528", "category": "idchange", "name": "Online ID Change → xurxoil", "amount": 6.72, "date": "2019-11-04", "notes": "new ID: xurxoil", "created": 3000000020000}, {"id": "tx_1782606358375_712084", "category": "ingame", "name": "Fortnite - Fallen Love Ranger Quest Pack", "amount": 30.0, "date": "2019-12-02", "notes": "", "created": 3000000021000}, {"id": "tx_1782606358089_734622", "category": "wallet", "name": "Wallet funding", "amount": 30.0, "date": "2019-12-26", "notes": "", "created": 3000000022000}, {"id": "tx_1782606358201_533400", "category": "subscription", "name": "PlayStation Plus 1 Month Membership", "amount": 12.0, "date": "2020-04-14", "notes": "", "created": 3000000023000}, {"id": "tx_1782606358697_662058", "category": "ingame", "name": "Fortnite Crew - 1 Month", "amount": 18.0, "date": "2021-07-09", "notes": "", "created": 3000000024000}, {"id": "tx_1782606358499_918723", "category": "subscription", "name": "PlayStation Plus 1 Month Membership", "amount": 12.0, "date": "2021-07-23", "notes": "", "created": 3000000025000}, {"id": "tx_1782606358227_356494", "category": "subscription", "name": "PlayStation Plus 1 Month Membership", "amount": 12.0, "date": "2021-08-23", "notes": "", "created": 3000000026000}, {"id": "tx_1782606358175_496061", "category": "game", "name": "The Crew® 2 Special Edition", "amount": 13.0, "date": "2021-09-09", "notes": "", "created": 3000000027000}, {"id": "tx_1782606358718_910829", "category": "subscription", "name": "PlayStation Plus 1 Month Membership", "amount": 12.0, "date": "2021-09-23", "notes": "", "created": 3000000028000}, {"id": "tx_1782606358281_482304", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 40.0, "date": "2021-12-17", "notes": "", "created": 3000000029000}, {"id": "tx_1782606357835_410320", "category": "game", "name": "Red Dead Redemption 2", "amount": 35.98, "date": "2021-12-31", "notes": "", "created": 3000000030000}, {"id": "tx_1782606358432_414232", "category": "game", "name": "Grand Theft Auto V: Story Mode (PlayStation®5)", "amount": 16.0, "date": "2022-05-16", "notes": "", "created": 3000000031000}, {"id": "tx_1782606358748_478582", "category": "game", "name": "Don't Fall: aleph", "amount": 3.0, "date": "2022-07-21", "notes": "", "created": 3000000032000}, {"id": "tx_1782606358724_483523", "category": "game", "name": "Rainbow Advanced", "amount": 3.0, "date": "2022-07-21", "notes": "", "created": 3000000033000}, {"id": "tx_1782606358313_473233", "category": "game", "name": "Fallout 76", "amount": 13.0, "date": "2022-09-06", "notes": "", "created": 3000000034000}, {"id": "tx_1782606358750_691927", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 80.0, "date": "2022-12-17", "notes": "", "created": 3000000035000}, {"id": "tx_1782606357968_243714", "category": "game", "name": "South Park™: The Fractured but Whole™", "amount": 18.0, "date": "2023-10-04", "notes": "", "created": 3000000036000}, {"id": "tx_1782606358026_267272", "category": "game", "name": "Hogwarts Legacy PS5 Version", "amount": 110.0, "date": "2023-12-02", "notes": "", "created": 3000000037000}, {"id": "tx_1782606358340_878667", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 95.95, "date": "2023-12-28", "notes": "", "created": 3000000038000}, {"id": "tx_1782606358563_958608", "category": "game", "name": "Watch Dogs®: Legion PS4 & PS5", "amount": 15.0, "date": "2024-03-27", "notes": "", "created": 3000000039000}, {"id": "tx_1782606358535_793759", "category": "game", "name": "Cyberpunk 2077", "amount": 42.0, "date": "2024-10-02", "notes": "", "created": 3000000040000}, {"id": "tx_1782606358476_439122", "category": "game", "name": "Call of Duty®: Black Ops 6 - Cross-Gen Bundle", "amount": 110.0, "date": "2024-11-01", "notes": "", "created": 3000000041000}, {"id": "tx_1782606358443_874681", "category": "wallet", "name": "Wallet funding", "amount": 100.0, "date": "2024-12-24", "notes": "", "created": 3000000042000}, {"id": "tx_1782606358122_930096", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 100.0, "date": "2024-12-29", "notes": "", "created": 3000000043000}, {"id": "tx_1782606357985_202603", "category": "subscription", "name": "PlayStation Plus Deluxe: 12 Month Subscription, Sony 3 Movie Credits", "amount": 6.0, "date": "2025-12-16", "notes": "", "created": 3000000044000}, {"id": "tx_1782606358308_861018", "category": "game", "name": "God of War Ragnarök", "amount": 63.0, "date": "2026-03-19", "notes": "", "created": 3000000045000}, {"id": "tx_1782606358690_252619", "category": "subscription", "name": "PlayStation Plus Essential: 12 Month Subscription, Sony 1 Movie Credit", "amount": 103.0, "date": "2026-04-01", "notes": "", "created": 3000000046000}, {"id": "tx_1782606358616_345731", "category": "game", "name": "007 First Light", "amount": 100.0, "date": "2026-04-09", "notes": "", "created": 3000000047000}, {"id": "tx_1782606358157_788342", "category": "game", "name": "PRAGMATA Deluxe Edition", "amount": 108.0, "date": "2026-04-09", "notes": "", "created": 3000000048000}, {"id": "tx_1782606358587_151587", "category": "subscription", "name": "PlayStation Plus 12 Month Membership", "amount": 80.0, "date": "2026-05-15", "notes": "", "created": 3000000049000}, {"id": "tx_1782606358543_475266", "category": "game", "name": "Grand Theft Auto VI: Ultimate Edition", "amount": 160.0, "date": "2026-06-25", "notes": "", "created": 3000000050000}, {"id": "tx_1782606358004_694817", "category": "ingame", "name": "200 Call of Duty®: Black Ops 4 Points", "amount": 3.0, "date": "2026-06-27", "notes": "", "created": 3000000051000}, {"id": "tx_1782606357803_840536", "category": "ingame", "name": "Fortnite - 2,800 V-Bucks", "amount": 38.0, "date": "2026-06-27", "notes": "", "created": 3000000052000}, {"id": "tx_1782606358749_756183", "category": "ingame", "name": "Fortnite - The Ace Pack", "amount": 8.0, "date": "2026-06-27", "notes": "", "created": 3000000053000}, {"id": "tx_1782606358490_221677", "category": "ingame", "name": "200 Call of Duty®: Black Ops III Points", "amount": 3.0, "date": "2026-06-27", "notes": "", "created": 3000000054000}, {"id": "tx_1782606358674_838229", "category": "ingame", "name": "2,400 Call of Duty®: Black Ops III Points", "amount": 27.0, "date": "2026-06-27", "notes": "", "created": 3000000055000}, {"id": "tx_1782606358492_382919", "category": "vbucks", "name": "Fortnite - 2,800 V-Bucks", "amount": 31.95, "date": "2026-06-27", "notes": "", "created": 3000000056000}, {"id": "tx_1782606358626_166224", "category": "vbucks", "name": "Fortnite - 5,000 V-Bucks", "amount": 49.95, "date": "2026-06-27", "notes": "", "created": 3000000057000}, {"id": "tx_1782606358639_770714", "category": "ingame", "name": "Fortnite - The Laguna Pack", "amount": 7.55, "date": "2026-06-27", "notes": "", "created": 3000000058000}, {"id": "tx_1782606358308_297767", "category": "game", "name": "Grand Theft Auto V", "amount": 48.0, "date": "2026-06-27", "notes": "", "created": 3000000059000}, {"id": "tx_1782606358401_464110", "category": "vbucks", "name": "Fortnite - 2,800 V-Bucks", "amount": 38.0, "date": "2026-06-27", "notes": "", "created": 3000000060000}, {"id": "tx_1782606358363_449918", "category": "game", "name": "Need for Speed™ Heat", "amount": 62.0, "date": "2026-11-08", "notes": "", "created": 3000000061000}];
+
+  var txs = [];
+  var pendingCat = null;
+  var history = [];   // undo stack — each entry is a snapshot of txs
+  var future  = [];   // redo stack
+  var MAX_HISTORY = 50;
+  var fmt = new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
+  var heroView = 'all'; // which category the big number shows
+
+  function dfmt(d){
+    if(!d) return '';
+    var p = d.split('-');
+    return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+  }
+  function uid(){return 'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);}
+  function snapshot(){
+    // push current state onto undo stack before a change
+    history.push(JSON.stringify(txs));
+    if(history.length > MAX_HISTORY) history.shift();
+    future = []; // clear redo on new action
+    updateUrBtns();
+  }
+  function updateUrBtns(){
+    var u=document.getElementById('undo-btn');
+    var r=document.getElementById('redo-btn');
+    if(u) u.disabled = history.length===0;
+    if(r) r.disabled = future.length===0;
+  }
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(txs));
+      var now = new Date();
+      var t = now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'});
+      var statusEl = document.getElementById('save-status');
+      var timeEl = document.getElementById('save-time');
+      if(statusEl) statusEl.innerHTML = '<span><span class="dot"></span>saved</span>';
+      if(timeEl) timeEl.textContent = t;
+    }
+    catch(e){ toast('⚠️ Save failed — storage may be full'); }
+  }
+  function dedup(arr){
+    // Count how many times each (date+name+amount+category) appears in PRELOADED
+    var preloadCounts = {};
+    PRELOADED.forEach(function(t){
+      var k = t.date+'|'+t.name.trim().toLowerCase()+'|'+t.amount+'|'+t.category;
+      preloadCounts[k] = (preloadCounts[k]||0) + 1;
+    });
+    // Walk through arr, keeping at most as many copies as in PRELOADED (or 1 for user-added)
+    var seen = {};
+    var result = [];
+    arr.forEach(function(t){
+      var k = t.date+'|'+t.name.trim().toLowerCase()+'|'+t.amount+'|'+t.category;
+      var allowed = preloadCounts[k] || 1;
+      seen[k] = (seen[k]||0) + 1;
+      if(seen[k] <= allowed) result.push(t);
+    });
+    return result;
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      // Migrate from old key if needed
+      if(!raw){
+        var old = localStorage.getItem('ps_spend_tracker_v2');
+        if(old){ try{ var prev=JSON.parse(old); if(prev.length) raw=old; } catch(e){} }
+      }
+      txs = raw ? JSON.parse(raw) : PRELOADED.map(function(t){ return Object.assign({},t,{id:uid()}); });
+      // Deduplicate on every load to clean up any duplicates from previous versions
+      var before = txs.length;
+      txs = dedup(txs);
+      if(txs.length !== before) save(); // auto-save if we removed dupes
+      if(!raw) save();
+    } catch(e){ txs=PRELOADED.slice(); save(); }
+    render();
+  }
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+  function toast(msg){
+    var el=document.getElementById('toast');
+    el.textContent=msg; el.classList.add('show');
+    clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove('show');},2200);
+  }
+
+  function render(){
+    var search=document.getElementById('search-box').value.trim().toLowerCase();
+    // active chips — if 'all' chip is active, no category filter
+    var activeChips = Array.from(document.querySelectorAll('.chip[data-chip]'))
+      .filter(function(c){ return c.classList.contains('active') && c.getAttribute('data-chip')!=='all'; })
+      .map(function(c){ return c.getAttribute('data-chip'); });
+    var allActive = document.querySelector('.chip-all') && document.querySelector('.chip-all').classList.contains('active');
+    var sortByPrice = document.getElementById('sort-btn') && document.getElementById('sort-btn').classList.contains('price-active');
+    var total=0; var catTotals={game:0,dlc:0,ingame:0,subscription:0,wallet:0,vbucks:0,idchange:0};
+    var catCounts={game:0,dlc:0,ingame:0,subscription:0,wallet:0,vbucks:0,idchange:0};
+    txs.forEach(function(t){
+      total+=t.amount;
+      catTotals[t.category]=(catTotals[t.category]||0)+t.amount;
+      catCounts[t.category]=(catCounts[t.category]||0)+1;
+    });
+
+    // Hero card — show selected view
+    var heroAmt   = heroView==='all' ? total : (catTotals[heroView]||0);
+    var heroCount = heroView==='all' ? txs.length : (catCounts[heroView]||0);
+    var heroLabel = heroView==='all' ? 'total spent' : (CATS[heroView]?CATS[heroView].label:'total spent');
+    var theme     = HERO_THEMES[heroView] || HERO_THEMES.all;
+
+    animateHeroSwitch(heroAmt);
+    document.getElementById('hero-label').textContent   = heroLabel;
+    document.getElementById('total-count').textContent  = heroCount + (heroCount===1?' purchase':' purchases');
+    document.getElementById('hero-dot').style.background = theme.accent;
+
+    // Apply colour theme to hero card
+    var inner = document.getElementById('hero-inner');
+    inner.style.background = 'linear-gradient(145deg,'+theme.from+' 0%,'+theme.to+' 100%)';
+    inner.style.borderColor = theme.border;
+    document.getElementById('total-amount').style.color = heroView==='all'?'#fff':theme.accent;
+
+    // Update tab active state
+    document.querySelectorAll('.hero-tab').forEach(function(t){
+      t.classList.toggle('active', t.getAttribute('data-view')===heroView);
+    });
+
+    var barWrap=document.getElementById('cat-bars'); barWrap.innerHTML='';
+    Object.keys(CATS).forEach(function(key){
+      var pct=total>0?(catTotals[key]/total*100):0;
+      if(pct>0){ var seg=document.createElement('div'); seg.className='seg'; seg.style.width=pct+'%'; seg.style.background=COLORS[key]; seg.title=CATS[key].label+': '+fmt.format(catTotals[key]); barWrap.appendChild(seg); }
+    });
+    var legend=document.getElementById('cat-legend'); legend.innerHTML='';
+    Object.keys(CATS).forEach(function(key){
+      var sp=document.createElement('span'); sp.style.cssText='display:inline-flex;align-items:center;gap:4px;';
+      sp.innerHTML='<span style="color:'+COLORS[key]+';font-size:13px;">'+CATS[key].glyph+'</span>'+CATS[key].label+' · '+fmt.format(catTotals[key]);
+      legend.appendChild(sp);
+    });
+
+    var list=txs.filter(function(t){
+      // category filter: if specific chips selected, must match one
+      if(!allActive && activeChips.length>0 && activeChips.indexOf(t.category)===-1) return false;
+      if(search&&!(t.name.toLowerCase().includes(search)||(t.notes||'').toLowerCase().includes(search))) return false;
+      return true;
+    }).sort(function(a,b){
+      if(sortByPrice){
+        // most expensive first, then by date
+        return (b.amount - a.amount) || (b.date||'').localeCompare(a.date||'');
+      }
+      return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0);
+    });
+
+    var isFiltered = (!allActive && activeChips.length>0) || !!search;
+    var lbl=list.length+' of '+txs.length+' transactions';
+    if(isFiltered) lbl+=' (filtered)';
+    if(sortByPrice) lbl+=' · sorted by price';
+    document.getElementById('list-label').textContent=lbl;
+
+    var listEl=document.getElementById('tx-list');
+    var emptyEl=document.getElementById('empty-state');
+    listEl.innerHTML='';
+    if(txs.length===0){ emptyEl.style.display='block'; return; }
+    emptyEl.style.display='none';
+    if(list.length===0){ var p=document.createElement('p'); p.style.cssText='text-align:center;font-size:13px;color:var(--text-tertiary);padding:1.5rem 0;'; p.textContent='No matching purchases.'; listEl.appendChild(p); return; }
+
+    list.forEach(function(t){
+      var c=CATS[t.category];
+      var acct=t.notes&&t.notes.toLowerCase().includes('account 2')?'<span class="acct-badge">acct 2</span>':'';
+      var metaParts=[dfmt(t.date)];
+      var cleanNotes=(t.notes||'').replace(/^account 2,?\s*/i,'').trim();
+      if(cleanNotes) metaParts.push(cleanNotes);
+      var row=document.createElement('div'); row.className='tx-row';
+      row.innerHTML=
+        '<span class="tx-icon" style="background:'+c.bg+';color:'+c.color+';">'+c.glyph+'</span>'+
+        '<div class="tx-body">'+
+          '<p class="tx-name">'+esc(t.name)+acct+'</p>'+
+          '<p class="tx-meta">'+metaParts.map(esc).join(' · ')+'</p>'+
+        '</div>'+
+        '<span class="tx-amount">'+fmt.format(t.amount)+'</span>'+
+        '<button class="tx-edit" data-edit="'+t.id+'" title="Edit">&#9998;</button>'+
+        '<button class="tx-del" data-del="'+t.id+'" title="Delete">&#128465;</button>';
+      listEl.appendChild(row);
+    });
+    staggerRows();
+    listEl.querySelectorAll('[data-del]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var id=btn.getAttribute('data-del');
+        var tx=txs.find(function(t){return t.id===id;});
+        snapshot();
+        txs=txs.filter(function(t){return t.id!==id;});
+        save(); render();
+        if(tx) toast('Deleted: '+tx.name);
+      });
+    });
+    listEl.querySelectorAll('[data-edit]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var id=btn.getAttribute('data-edit');
+        openEdit(id);
+      });
+    });
+  }
+
+  var editingId = null;
+
+  function openEdit(id){
+    var tx=txs.find(function(t){return t.id===id;});
+    if(!tx) return;
+    editingId=id;
+    // fill category buttons
+    var catRow=document.getElementById('edit-cat-row');
+    catRow.innerHTML='';
+    Object.keys(CATS).forEach(function(key){
+      var c=CATS[key];
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.className='modal-cat-btn'+(tx.category===key?' active':'');
+      btn.setAttribute('data-ecat',key);
+      btn.style.color=COLORS[key];
+      btn.innerHTML='<span class="g">'+c.glyph+'</span>'+c.label;
+      btn.addEventListener('click',function(){
+        catRow.querySelectorAll('.modal-cat-btn').forEach(function(b){b.classList.remove('active');});
+        btn.classList.add('active');
+      });
+      catRow.appendChild(btn);
+    });
+    document.getElementById('e-name').value=tx.name;
+    document.getElementById('e-amount').value=tx.amount;
+    document.getElementById('e-date').value=tx.date||'';
+    document.getElementById('e-notes').value=tx.notes||'';
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  document.getElementById('edit-modal').addEventListener('click',function(e){
+    if(e.target===this){ closeEdit(); }
+  });
+  function closeEdit(){
+    document.getElementById('edit-modal').classList.remove('open');
+    editingId=null;
+  }
+  document.getElementById('edit-cancel').addEventListener('click',closeEdit);
+
+  document.getElementById('edit-save').addEventListener('click',function(){
+    if(!editingId) return;
+    var name=document.getElementById('e-name').value.trim();
+    var amount=parseFloat(document.getElementById('e-amount').value);
+    var date=document.getElementById('e-date').value;
+    var notes=document.getElementById('e-notes').value.trim();
+    var activeCat=document.querySelector('#edit-cat-row .modal-cat-btn.active');
+    var category=activeCat?activeCat.getAttribute('data-ecat'):'game';
+    if(!name||isNaN(amount)) return;
+    snapshot();
+    txs=txs.map(function(t){
+      if(t.id!==editingId) return t;
+      return Object.assign({},t,{name:name,amount:Math.round(amount*100)/100,date:date,notes:notes,category:category});
+    });
+    save(); render(); closeEdit();
+    toast('✓ Updated: '+name);
+  });
+
+  document.getElementById('edit-delete').addEventListener('click',function(){
+    if(!editingId) return;
+    var tx=txs.find(function(t){return t.id===editingId;});
+    if(!confirm('Delete "'+( tx?tx.name:'this purchase')+'"?')) return;
+    snapshot();
+    txs=txs.filter(function(t){return t.id!==editingId;});
+    save(); render(); closeEdit();
+    toast('Deleted');
+  });
+
+  // PS Plus duration picker
+  document.querySelectorAll('.dur-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.dur-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      // Auto-fill name field
+      var dur = btn.getAttribute('data-dur');
+      var nameField = document.getElementById('f-name');
+      nameField.value = 'PlayStation Plus ' + dur + ' Membership';
+    });
+  });
+
+  // Wallet quick panel
+  document.querySelectorAll('.amt-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var amt = btn.getAttribute('data-amt');
+      var date = document.getElementById('wallet-custom-date').value || new Date().toISOString().slice(0,10);
+      snapshot();
+      txs.push({id:uid(),category:'wallet',name:'Wallet funding',amount:parseFloat(amt),date:date,notes:'',created:Date.now()});
+      save(); render();
+      toast('\u2713 Wallet +$' + amt + ' logged');
+    });
+  });
+  // V-Bucks quick panel
+  document.querySelectorAll('.vb-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var vb  = btn.getAttribute('data-vb');
+      var aud = parseFloat(btn.getAttribute('data-vbaud'));
+      var date = document.getElementById('vb-custom-date').value || new Date().toISOString().slice(0,10);
+      snapshot();
+      txs.push({id:uid(),category:'vbucks',name:'Fortnite - '+vb.replace(/\B(?=(\d{3})+(?!\d))/g,',')+' V-Bucks',amount:aud,date:date,notes:'',created:Date.now()});
+      save(); render();
+      toast('\u2713 ' + vb.replace(/\B(?=(\d{3})+(?!\d))/g,',') + ' V-Bucks logged');
+    });
+  });
+  // Online ID Change panel
+  var selectedIdPrice = 0;
+  document.querySelectorAll('.id-price-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.id-price-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      selectedIdPrice = parseFloat(btn.getAttribute('data-idprice'));
+    });
+  });
+  document.getElementById('id-log-btn').addEventListener('click',function(){
+    var newName = document.getElementById('id-new-name').value.trim();
+    var date = document.getElementById('id-date').value || new Date().toISOString().slice(0,10);
+    var label = 'Online ID Change' + (newName ? ' → ' + newName : '');
+    snapshot();
+    txs.push({id:uid(),category:'idchange',name:label,amount:selectedIdPrice,date:date,notes:newName?'new ID: '+newName:'',created:Date.now()});
+    save(); render();
+    document.getElementById('id-new-name').value='';
+    toast('\u2713 ID change logged');
+  });
+
+  document.getElementById('vb-log-btn').addEventListener('click',function(){
+    var vb  = parseInt(document.getElementById('vb-custom-vbucks').value)||0;
+    var aud = parseFloat(document.getElementById('vb-custom-aud').value);
+    var date = document.getElementById('vb-custom-date').value || new Date().toISOString().slice(0,10);
+    if(!vb||isNaN(aud)||aud<0){ toast('Enter V-Bucks amount and AUD paid'); return; }
+    snapshot();
+    var vbLabel = vb.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    txs.push({id:uid(),category:'vbucks',name:'Fortnite - '+vbLabel+' V-Bucks',amount:Math.round(aud*100)/100,date:date,notes:'',created:Date.now()});
+    save(); render();
+    document.getElementById('vb-custom-vbucks').value='';
+    document.getElementById('vb-custom-aud').value='';
+    toast('\u2713 '+vbLabel+' V-Bucks logged');
+  });
+
+  document.getElementById('wallet-log-btn').addEventListener('click',function(){
+    var amt = parseFloat(document.getElementById('wallet-custom-amt').value);
+    var date = document.getElementById('wallet-custom-date').value || new Date().toISOString().slice(0,10);
+    if(isNaN(amt)||amt<=0){ toast('Enter a valid amount'); return; }
+    snapshot();
+    txs.push({id:uid(),category:'wallet',name:'Wallet funding',amount:Math.round(amt*100)/100,date:date,notes:'',created:Date.now()});
+    save(); render();
+    document.getElementById('wallet-custom-amt').value='';
+    toast('\u2713 Wallet +$' + amt.toFixed(2) + ' logged');
+  });
+
+  document.querySelectorAll('.catbtn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      pendingCat=btn.getAttribute('data-cat');
+      // Wallet funding: show quick panel, skip form
+      if(pendingCat==='wallet'){
+        var wq=document.getElementById('wallet-quick');
+        var isOpen = wq.style.display!=='none';
+        document.getElementById('vbucks-quick').style.display='none';
+        if(isOpen){ closePanel(wq); } else { openPanel(wq); }
+        document.getElementById('add-form').style.display='none';
+        document.getElementById('wallet-custom-date').value=new Date().toISOString().slice(0,10);
+        if(!isOpen) wq.scrollIntoView({behavior:'smooth',block:'nearest'});
+        return;
+      }
+      // V-Bucks: show vbucks panel, skip form
+      if(pendingCat==='vbucks'){
+        var vq=document.getElementById('vbucks-quick');
+        var isVOpen = vq.style.display!=='none';
+        document.getElementById('wallet-quick').style.display='none';
+        document.getElementById('idchange-quick').style.display='none';
+        if(isVOpen){ closePanel(vq); } else { openPanel(vq); }
+        document.getElementById('add-form').style.display='none';
+        document.getElementById('vb-custom-date').value=new Date().toISOString().slice(0,10);
+        if(!isVOpen) vq.scrollIntoView({behavior:'smooth',block:'nearest'});
+        return;
+      }
+      // Online ID Change: show id panel, skip form
+      if(pendingCat==='idchange'){
+        var iq=document.getElementById('idchange-quick');
+        var isIOpen = iq.style.display!=='none';
+        document.getElementById('wallet-quick').style.display='none';
+        document.getElementById('vbucks-quick').style.display='none';
+        if(isIOpen){ closePanel(iq); } else { openPanel(iq); }
+        document.getElementById('add-form').style.display='none';
+        document.getElementById('id-date').value=new Date().toISOString().slice(0,10);
+        if(!isIOpen) iq.scrollIntoView({behavior:'smooth',block:'nearest'});
+        return;
+      }
+      var c=CATS[pendingCat];
+      var g=document.getElementById('form-glyph');
+      g.textContent=c.glyph; g.style.color=c.color;
+      document.getElementById('form-label').textContent='logging a '+c.label;
+      document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+      // Show/hide PS Plus picker
+      var pp=document.getElementById('psplus-picker');
+      if(pendingCat==='subscription'){
+        pp.style.display='block';
+        // Pre-fill name with default duration
+        var activeDur=document.querySelector('.dur-btn.active');
+        document.getElementById('f-name').value='PlayStation Plus '+(activeDur?activeDur.getAttribute('data-dur'):'1 Month')+' Membership';
+      } else {
+        pp.style.display='none';
+        document.getElementById('f-name').value='';
+      }
+      document.getElementById('wallet-quick').style.display='none';
+      document.getElementById('vbucks-quick').style.display='none';
+      document.getElementById('idchange-quick').style.display='none';
+      openPanel(document.getElementById('add-form'));
+      document.getElementById('f-name').focus();
+      document.getElementById('add-form').scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+  });
+  document.getElementById('cancel-add').addEventListener('click',function(){
+    document.getElementById('add-form').style.display='none';
+    document.getElementById('psplus-picker').style.display='none';
+    document.getElementById('add-form').reset();
+  });
+  document.getElementById('add-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=document.getElementById('f-name').value.trim();
+    var amount=parseFloat(document.getElementById('f-amount').value);
+    var date=document.getElementById('f-date').value||new Date().toISOString().slice(0,10);
+    var notes=document.getElementById('f-notes').value.trim();
+    if(!name||isNaN(amount)||amount<0) return;
+    snapshot();
+    txs.push({id:uid(),category:pendingCat,name:name,amount:Math.round(amount*100)/100,date:date,notes:notes,created:Date.now()});
+    save(); document.getElementById('add-form').style.display='none'; document.getElementById('add-form').reset();
+    render(); toast('✓ Saved: '+name);
+  });
+  // Chip filter logic
+  document.querySelectorAll('.chip[data-chip]').forEach(function(chip){
+    chip.addEventListener('click',function(){
+      var val = chip.getAttribute('data-chip');
+      var allChip = document.querySelector('.chip-all');
+      if(val==='all'){
+        // activate ALL, deactivate rest
+        document.querySelectorAll('.chip[data-chip]').forEach(function(c){ c.classList.remove('active'); });
+        allChip.classList.add('active');
+      } else {
+        // toggle this chip
+        allChip.classList.remove('active');
+        chip.classList.toggle('active');
+        // if nothing selected, go back to all
+        var anyActive = Array.from(document.querySelectorAll('.chip[data-chip]:not(.chip-all)')).some(function(c){ return c.classList.contains('active'); });
+        if(!anyActive) allChip.classList.add('active');
+      }
+      render();
+    });
+  });
+
+  // Sort button toggle
+  document.getElementById('sort-btn').addEventListener('click',function(){
+    var btn = document.getElementById('sort-btn');
+    var isPrice = btn.classList.toggle('price-active');
+    btn.textContent = isPrice ? '💲 Price ↓ ✓' : '💲 Price ↓';
+    render();
+  });
+  document.getElementById('search-box').addEventListener('input',render);
+  document.getElementById('export-csv').addEventListener('click',function(){
+    if(txs.length===0){ toast('No transactions yet.'); return; }
+    var rows=[['Date','Category','Name','Amount (AUD)','Notes','Account']];
+    txs.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'');}).forEach(function(t){
+      var acct=(t.notes||'').toLowerCase().includes('account 2')?'Account 2':'Account 1';
+      var notes=(t.notes||'').replace(/^account 2,?\s*/i,'').trim();
+      rows.push([t.date,CATS[t.category].label,t.name,t.amount.toFixed(2),notes,acct]);
+    });
+    var csv=rows.map(function(r){ return r.map(function(f){ var s=String(f).replace(/"/g,'""'); return /[",\n]/.test(s)?'"'+s+'"':s; }).join(','); }).join('\n');
+    var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    var url=URL.createObjectURL(blob); var a=document.createElement('a');
+    a.href=url; a.download='playstation-spend-all-accounts.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast('✓ CSV downloaded');
+  });
+  document.getElementById('clear-all').addEventListener('click',function(){
+    if(txs.length===0) return;
+    if(confirm('Delete all '+txs.length+' purchases? This cannot be undone.')){
+      snapshot(); txs=[]; save(); render(); toast('All data cleared');
+    }
+  });
+  document.getElementById('save-btn').addEventListener('click',function(){
+    save();
+    toast('✓ All data saved!');
+    var btn = document.getElementById('save-btn');
+    btn.textContent = '✓ Saved!';
+    btn.style.background = '#145a38';
+    setTimeout(function(){ btn.textContent = '💾 Save'; btn.style.background = ''; }, 1800);
+  });
+  document.getElementById('undo-btn').addEventListener('click', function(){
+    if(history.length===0) return;
+    future.push(JSON.stringify(txs));
+    txs = JSON.parse(history.pop());
+    save(); render(); updateUrBtns();
+    toast('↩ Undone');
+  });
+  document.getElementById('redo-btn').addEventListener('click', function(){
+    if(future.length===0) return;
+    history.push(JSON.stringify(txs));
+    txs = JSON.parse(future.pop());
+    save(); render(); updateUrBtns();
+    toast('↪ Redone');
+  });
+
+  // Hero tab clicks
+  document.querySelectorAll('.hero-tab').forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.stopPropagation();
+      heroView = btn.getAttribute('data-view');
+      render();
+    });
+  });
+  // Also tap the whole hero card to cycle through views
+  document.getElementById('hero-card').addEventListener('click',function(e){
+    if(e.target.closest('.hero-tab')) return; // tab handled above
+    var views=['all','game','dlc','ingame','subscription','wallet','vbucks','idchange'];
+    var idx = views.indexOf(heroView);
+    heroView = views[(idx+1) % views.length];
+    render();
+  });
+
+
+  // ── Ripple on category buttons ────────────────────────
+  document.querySelectorAll('.catbtn').forEach(function(btn){
+    btn.addEventListener('pointerdown', function(e){
+      var r = document.createElement('span');
+      r.className = 'ripple';
+      var rect = btn.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height) * 1.5;
+      r.style.cssText = 'width:'+size+'px;height:'+size+'px;left:'+(e.clientX-rect.left-size/2)+'px;top:'+(e.clientY-rect.top-size/2)+'px;';
+      btn.appendChild(r);
+      setTimeout(function(){ r.remove(); }, 550);
+    });
+  });
+
+  // ── Animated number count-up ──────────────────────────
+  var countUpRaf = null;
+  function animateNumber(el, from, to, duration){
+    if(countUpRaf) cancelAnimationFrame(countUpRaf);
+    var start = null;
+    var fmt2 = new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
+    function step(ts){
+      if(!start) start = ts;
+      var prog = Math.min((ts-start)/duration, 1);
+      // ease out cubic
+      var ease = 1 - Math.pow(1 - prog, 3);
+      var val = from + (to - from) * ease;
+      el.textContent = fmt2.format(val);
+      if(prog < 1){ countUpRaf = requestAnimationFrame(step); }
+      else { el.textContent = fmt2.format(to); }
+    }
+    countUpRaf = requestAnimationFrame(step);
+  }
+
+  // ── Hero flip animation on view change ────────────────
+  var lastHeroAmount = 0;
+  function animateHeroSwitch(newAmount){
+    var amtEl = document.getElementById('total-amount');
+    var inner = document.getElementById('hero-inner');
+    // flip number
+    amtEl.classList.remove('flip');
+    void amtEl.offsetWidth; // reflow
+    amtEl.classList.add('flip');
+    // pulse card
+    inner.classList.remove('pulse');
+    void inner.offsetWidth;
+    inner.classList.add('pulse');
+    // count up to new amount
+    animateNumber(amtEl, lastHeroAmount, newAmount, 380);
+    lastHeroAmount = newAmount;
+    setTimeout(function(){ amtEl.classList.remove('flip'); }, 300);
+    setTimeout(function(){ inner.classList.remove('pulse'); }, 380);
+  }
+
+  // ── Panel open animation ──────────────────────────────
+  function openPanel(el){
+    el.style.display = 'block';
+    el.classList.remove('open');
+    void el.offsetWidth;
+    el.classList.add('open');
+  }
+  function closePanel(el){
+    el.style.display = 'none';
+    el.classList.remove('open');
+  }
+
+  // ── Row stagger animation ─────────────────────────────
+  function staggerRows(){
+    var rows = document.querySelectorAll('.tx-row');
+    rows.forEach(function(row, i){
+      row.style.animationDelay = Math.min(i * 0.03, 0.3) + 's';
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
